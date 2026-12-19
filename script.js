@@ -2,7 +2,8 @@
 const API_KEYS = [
     "41bc7a9e",       // Key 1 (active key)
     "b0927654",       // Key 2 will activate when key 1 expires
-    "63620e54"        // Key 3 will activate when key 2 expires
+    "63620e54",        // Key 3 will activate when key 2 expires
+    "b238fb83"
 ];
 let currentKeyIndex = 0;
 
@@ -45,7 +46,6 @@ function setCachedData(key, data) {
     }
 }
 
-// Smart OMDb fetch with automatic API key rotation
 async function fetchFromOMDb(params) {
     const validKeys = API_KEYS.filter(k => k && !k.includes("KEY_"));
     if (validKeys.length === 0) {
@@ -66,11 +66,11 @@ async function fetchFromOMDb(params) {
                 const errLower = data.Error.toLowerCase();
                 if (errLower.includes("limit") || errLower.includes("invalid api key")) {
                     lastApiError = data.Error;
-                    continue; // Agli key try karein
+                    continue;
                 }
             }
 
-            currentKeyIndex = keyIdx; // Working key yaad rakhein
+            currentKeyIndex = keyIdx;
             return data;
         } catch (error) {
             console.error("OMDb fetch error:", error);
@@ -139,7 +139,7 @@ const CATEGORY_MOVIES = {
 };
 
 // =====================================
-// CINEMATIC HERO SLIDER (CROSSFADE + PROGRESS)
+// CINEMATIC HERO SLIDER
 // =====================================
 const SLIDE_DURATION = 6000;
 
@@ -450,7 +450,6 @@ async function getSuggestedTitles(query) {
         }
     };
 
-    // 1. Wikipedia Did-You-Mean + Full-Text Search
     try {
         const res = await fetch(
             `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srinfo=suggestion&srprop=&srlimit=5&format=json&origin=*`
@@ -464,10 +463,9 @@ async function getSuggestedTitles(query) {
             data.query.search.forEach(item => addCandidate(item.title));
         }
     } catch {
-        // Ignore network errors on suggestion lookup
+        // Ignore suggestion lookup errors
     }
 
-    // 2. Fallback: agar multi-word typo ho to sabse lamba word try karein
     const words = query.split(/\s+/).filter(w => w.length >= 4);
     if (words.length > 1) {
         const longest = words.sort((a, b) => b.length - a.length)[0];
@@ -606,13 +604,11 @@ async function loadPopularMovies() {
     );
 }
 
-// Initial load
 loadTrendingWorldwide(false);
 loadPopularMovies();
 renderMyList();
 initHeroSlider();
 
-// Dynamic Hero Buttons
 document.getElementById("hero-info-btn").addEventListener("click", () => {
     openMovieDetails(HERO_SLIDES[currentHeroIndex].imdbID);
 });
@@ -634,7 +630,6 @@ heroListBtn.addEventListener("click", async () => {
     });
 });
 
-// Navbar "Movies" link & "Show Trending" button
 document.getElementById("nav-movies-link").addEventListener("click", () => {
     loadTrendingWorldwide(true);
 });
@@ -832,6 +827,23 @@ movieModal.addEventListener("click", (event) => {
     if (event.target === movieModal) {
         closeMovieModal();
     }
+});
+
+// =====================================
+// SMART EMAIL LINKS (MOBILE: mailto, DESKTOP: Gmail Web)
+// =====================================
+const isMobileDevice = /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent);
+
+document.querySelectorAll(".email-link").forEach(link => {
+    link.addEventListener("click", (e) => {
+        if (!isMobileDevice) {
+            e.preventDefault();
+            const email = link.dataset.email;
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent("REELIX Project Inquiry")}`;
+            window.open(gmailUrl, "_blank", "noopener,noreferrer");
+        }
+        // Mobile par default mailto: chalega jo Gmail app seedha exact address ke saath kholega
+    });
 });
 
 // =====================================
@@ -1048,7 +1060,6 @@ profileClearListBtn.addEventListener("click", () => {
     }
 });
 
-// Close drawer/modals on Escape key
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
         closeDrawer();
@@ -1058,5 +1069,4 @@ document.addEventListener("keydown", (event) => {
     }
 });
 
-// Load saved profile initial on page load
 updateProfileUI();
